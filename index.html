@@ -31,8 +31,8 @@ header{background:#fafafa;color:#111;border-bottom:1px solid #ebe4e1}
 .top{max-width:1240px;margin:auto;padding:14px max(5vw,16px) 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}
 .logo{display:block;width:min(360px,100%);height:auto}
 .status{font-size:13px;color:#6f6667;margin:0}
-nav{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 0;display:flex;gap:4px;overflow-x:auto}
-nav button{flex:none;border:0;border-radius:0;background:none;color:#6f6667;border-bottom:3px solid transparent;padding:0 14px}
+nav{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 0;display:flex;gap:4px}
+nav button{flex:none;min-width:0;border:0;border-radius:0;background:none;color:#6f6667;border-bottom:3px solid transparent;padding:0 14px}
 nav button[aria-current=true]{color:#111;border-bottom-color:var(--blos)}
 .statsw{background:#111;color:#f5f0ee}
 .stats{max-width:1240px;margin:auto;padding:18px max(5vw,16px);display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:18px}
@@ -85,7 +85,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}#toast.on{opacity:1}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
-@media(max-width:600px){.two{grid-template-columns:1fr}.bar select{flex:1 1 100%}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600;color:var(--mut)}.stack td:empty{display:none}}
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding-inline:8px}nav button{padding:0 2px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.two{grid-template-columns:1fr}.bar select{flex:1 1 100%}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -127,7 +127,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
    <label>Tarif livreur habituel<input name="frais" type="number" min="0" step="any"></label>
    <div class="foot"><button class="pri">Enregistrer</button></div>
   </form>
-  <div class="card" style="margin-top:18px"><h3 style="font-size:18px;margin-bottom:8px">Cet appareil</h3><p class="note">Le stock est enregistré dans ton dépôt GitHub privé. Déconnecte un téléphone perdu ou prêté : la clé est effacée de cet appareil.</p><div class="foot" style="justify-content:flex-start"><button id="logout">Déconnecter cet appareil</button><button id="diag">Tester la connexion</button></div><pre id="diago" hidden style="white-space:pre-wrap;font-size:13px;background:var(--sand);padding:12px;border-radius:10px;margin:12px 0 0"></pre><p class="note">Version du site : 5</p></div>
+  <div class="card" style="margin-top:18px"><h3 style="font-size:18px;margin-bottom:8px">Cet appareil</h3><p class="note">Le stock est enregistré dans ton dépôt GitHub privé. Déconnecte un téléphone perdu ou prêté : la clé est effacée de cet appareil.</p><div class="foot" style="justify-content:flex-start"><button id="logout">Déconnecter cet appareil</button><button id="diag">Tester la connexion</button></div><pre id="diago" hidden style="white-space:pre-wrap;font-size:13px;background:var(--sand);padding:12px;border-radius:10px;margin:12px 0 0"></pre><p class="note">Version du site : 7</p></div>
  </section>
 </main>
 
@@ -218,10 +218,24 @@ function commit(mut,msg){const p=chain.catch(()=>{}).then(async()=>{
   if(r.ok){sha=(await r.json()).content.sha;apply();stamp();return}
   if(r.status!==409&&r.status!==422)throw{status:r.status};await new Promise(z=>setTimeout(z,400+Math.random()*800))}
  throw{status:409}});chain=p;return p}
-const photos=new Map();
-function photoUrl(id){if(!/^[\w.-]+$/.test(id||''))return Promise.resolve('');if(!photos.has(id))photos.set(id,gh('/contents/images/'+id+'.jpg',{raw:true}).then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):'').catch(()=>''));return photos.get(id)}
-function fillPhotos(root){root.querySelectorAll('img[data-ph]').forEach(im=>photoUrl(im.dataset.ph).then(u=>{if(u)im.src=u}))}
-async function uploadPhoto(blob){const id=uid(),r=await gh('/contents/images/'+id+'.jpg',{method:'PUT',body:JSON.stringify({message:'Photo '+id,content:await b64blob(blob)})});if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}throw{status:r.status,gm:m}}photos.set(id,Promise.resolve(URL.createObjectURL(blob)));return id}
+const photos=new Map(),urls={};
+const okId=id=>/^[\w.-]+$/.test(id||'');
+async function cacheGet(k){try{const c=await caches.open('eb-photos-v1'),m=await c.match('https://eb-photo.local/'+k);return m?await m.blob():null}catch(e){return null}}
+async function cachePut(k,b){try{const c=await caches.open('eb-photos-v1');await c.put('https://eb-photo.local/'+k,new Response(b,{headers:{'content-type':'image/jpeg'}}))}catch(e){}}
+async function netGet(k){const r=await gh('/contents/images/'+k+'.jpg',{raw:true});return r.ok?await r.blob():null}
+// t = vignette légère (id_t.jpg) ; anciennes photos sans vignette : on prend la grande et on la garde en mémoire sous le nom de la vignette
+function photoUrl(id,t){if(!okId(id))return Promise.resolve('');const k=t?id+'_t':id;
+ if(!photos.has(k))photos.set(k,(async()=>{let b=await cacheGet(k);
+  if(!b){b=await netGet(k);if(!b&&t)b=(await cacheGet(id))||await netGet(id);if(b)cachePut(k,b)}
+  const u=b?URL.createObjectURL(b):'';if(u)urls[k]=u;return u})().catch(()=>''));
+ return photos.get(k)}
+const srcOf=(id,t)=>urls[t?id+'_t':id]||'';
+function loadIm(im){const t=im.dataset.full!=='1';photoUrl(im.dataset.ph,t).then(u=>{if(u&&im.src!==u)im.src=u})}
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);loadIm(e.target)}}),{rootMargin:'800px 0px'}):null;
+function fillPhotos(root){root.querySelectorAll('img[data-ph]').forEach(im=>{if(srcOf(im.dataset.ph,im.dataset.full!=='1'))return;io?io.observe(im):loadIm(im)})}
+async function putImg(k,b){const r=await gh('/contents/images/'+k+'.jpg',{method:'PUT',body:JSON.stringify({message:'Photo '+k,content:await b64blob(b)})});if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}throw{status:r.status,gm:m}}}
+async function uploadPhoto(set){const id=uid();await putImg(id,set.full);if(set.thumb){try{await putImg(id+'_t',set.thumb)}catch(e){}}
+ for(const[k,b]of[[id,set.full],[id+'_t',set.thumb||set.full]]){cachePut(k,b);const u=URL.createObjectURL(b);urls[k]=u;photos.set(k,Promise.resolve(u))}return id}
 function stamp(){$('#status').textContent='Synchronisé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}
 function apply(){arts=data.articles.slice();ventes=data.ventes.slice().sort((a,b)=>num(b.date)-num(a.date));cfg={...cfg,...data.config};render()}
 let ready=false,arts=[],ventes=[],cfg={nom:'Élégante Boutique',devise:'Ar',seuil:2,contact:'+261 38 71 638 98',frais:5000};
@@ -290,7 +304,7 @@ function render(){
  const cmp={maj:(a,b)=>num(b.maj)-num(a.maj),best:(a,b)=>soldN(b.id)-soldN(a.id),stock:(a,b)=>tot(a)-tot(b),pa:(a,b)=>num(a.prix)-num(b.prix),pd:(a,b)=>num(b.prix)-num(a.prix)}[sort];
  list=list.slice().sort(cmp);
  $('#grid').innerHTML=list.length?list.map(a=>{const t=tot(a),pp=picsOf(a),u=pp[0]||'',c=status(a),n=soldN(a.id);
-  return `<article class="tag"><button class="ph ${c==='out'?'sold':''}" data-hist="${esc(a.id)}" aria-label="Historique de ${esc(a.nom)}">${u?`<img data-ph="${esc(u)}" alt="">`:'Pas de photo'}${pp.length>1?`<span class="cnt">${pp.length} photos</span>`:''}<b class="badge ${c}">${c==='out'?'Épuisé · tout vendu':t+' en stock'}</b>${a.categorie?`<span class="cat">${esc(a.categorie)}</span>`:''}</button>
+  return `<article class="tag"><button class="ph ${c==='out'?'sold':''}" data-hist="${esc(a.id)}" aria-label="Historique de ${esc(a.nom)}">${u?`<img data-ph="${esc(u)}" alt=""${srcOf(u,true)?` src="${esc(srcOf(u,true))}"`:''}>`:'Pas de photo'}${pp.length>1?`<span class="cnt">${pp.length} photos</span>`:''}<b class="badge ${c}">${c==='out'?'Épuisé · tout vendu':t+' en stock'}</b>${a.categorie?`<span class="cat">${esc(a.categorie)}</span>`:''}</button>
   <div class="bd"><div class="row"><h3>${esc(a.nom)}</h3><span class="price">${esc(fmt(a.prix))}</span></div>
   <p class="ref">${esc([a.ref,a.couleur].filter(Boolean).join(' · ')||'—')}</p>
   <div class="sz">${(a.tailles||[]).map(x=>`<span class="s ${num(x.q)===0?'out':num(x.q)<=num(cfg.seuil)?'low':''}"><b>${esc(x.t)}</b>${num(x.q)}</span>`).join('')}</div>
@@ -316,7 +330,7 @@ function renderVentes(){
  $('#vnote').textContent=ventes.length?'« Annuler » supprime la vente et remet la pièce en stock.':"Aucune vente pour l'instant. Le bouton « Vendu » d'un article l'ajoute ici.";
 }
 function openHist(id){const a=arts.find(x=>x.id===id);if(!a)return;const l=soldOf(id);
- $('#hgal').innerHTML=picsOf(a).map(p=>`<img data-ph="${esc(p)}" alt="">`).join('');$('#hgal').hidden=!picsOf(a).length;fillPhotos($('#hgal'));
+ $('#hgal').innerHTML=picsOf(a).map(p=>`<img data-ph="${esc(p)}" data-full="1" alt=""${srcOf(p,false)||srcOf(p,true)?` src="${esc(srcOf(p,false)||srcOf(p,true))}"`:''}>`).join('');$('#hgal').hidden=!picsOf(a).length;fillPhotos($('#hgal'));
  $('#hdt').textContent=a.nom;
  $('#hkp').innerHTML=`<div><b>${l.reduce((s,v)=>s+num(v.qte),0)}</b><span>pièces vendues</span></div><div><b>${esc(fmt(l.reduce((s,v)=>s+num(v.total),0)))}</b><span>encaissé</span></div><div><b>${tot(a)}</b><span>restant en stock</span></div>`;
  $('#ht').innerHTML=l.map(v=>`<tr><td>${esc(new Date(v.date).toLocaleDateString('fr-FR'))}</td><td>${esc(v.taille)}</td><td class="n">${num(v.qte)}</td><td class="n">${esc(fmt(v.total))}</td><td>${esc(v.client)}</td></tr>`).join('');
@@ -341,7 +355,7 @@ function setCat(c,auto){editCat=c;$('#cpick').innerHTML=CN.map(x=>`<button type=
  $('#szl').textContent=CATS[c].l+' et quantités';$('#pre').innerHTML=CATS[c].pre.map(([l,v])=>`<button type="button" data-pre="${esc(v)}">${esc(l)}</button>`).join('');
  if(auto){const r=$('#edf').ref;if(!r.value||/^(VET|CHA|BIJ|ACC)-\d+$/.test(r.value))r.value=nextRef(c);if(!readSizes().some(x=>x.q>0))sizeRows(CATS[c].pre[0][1].split(',').map(t=>({t,q:0})))}}
 $('#cpick').onclick=e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c,!editId)};
-function renderPics(){$('#pics').innerHTML=pics.map((id,i)=>`<div class="th"><img data-ph="${esc(id)}" alt="">${i?`<button type="button" class="mk" data-mk="${i}">Principale</button>`:'<span class="main">Principale</span>'}<button type="button" class="rm" data-rm="${i}" aria-label="Retirer la photo">×</button></div>`).join('');fillPhotos($('#pics'))}
+function renderPics(){$('#pics').innerHTML=pics.map((id,i)=>`<div class="th"><img data-ph="${esc(id)}" alt=""${srcOf(id,true)?` src="${esc(srcOf(id,true))}"`:''}>${i?`<button type="button" class="mk" data-mk="${i}">Principale</button>`:'<span class="main">Principale</span>'}<button type="button" class="rm" data-rm="${i}" aria-label="Retirer la photo">×</button></div>`).join('');fillPhotos($('#pics'))}
 $('#pics').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm)pics.splice(+b.dataset.rm,1);if(b.dataset.mk){const [x]=pics.splice(+b.dataset.mk,1);pics.unshift(x)}renderPics()};
 const picsOf=a=>(a.photos&&a.photos.length?a.photos:a.photo?[a.photo]:[]).filter(img);
 function openEdit(id){
@@ -358,11 +372,11 @@ $('#edx').onclick=()=>$('#ed').close();
 function loadImg(fl){return new Promise((ok,ko)=>{const u=URL.createObjectURL(fl),im=new Image();im.onload=()=>ok(im);im.onerror=()=>ko(new Error('image'));im.src=u})}
 async function shrink(fl){
  let src=null;try{src=await createImageBitmap(fl)}catch(e){try{src=await loadImg(fl)}catch(e2){}}
- if(!src)return fl.size<4e6?fl:null;
- const w=src.width||src.naturalWidth,h=src.height||src.naturalHeight,k=Math.min(1,1200/Math.max(w,h)),c=document.createElement('canvas');
- c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
- const b=await new Promise(r=>{try{c.toBlob(r,'image/jpeg',.82)}catch(e){r(null)}});
- return b||(fl.size<4e6?fl:null)}
+ if(!src)return fl.size<4e6?{full:fl,thumb:null}:null;
+ const w=src.width||src.naturalWidth,h=src.height||src.naturalHeight;
+ const mk=async(max,q)=>{const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return await new Promise(r=>{try{c.toBlob(r,'image/jpeg',q)}catch(e){r(null)}})};
+ const full=await mk(1080,.8),thumb=await mk(420,.72);
+ if(!full)return fl.size<4e6?{full:fl,thumb:null}:null;return{full,thumb}}
 const errTxt=e=>(e&&e.status===401?'clé invalide':e&&e.status===403?'la clé est en lecture seule (mets Contents : Read and write)':e&&e.status===404?"la clé n'a pas accès au dépôt boutique-data":e&&e.status===413?'photo trop lourde':e&&e.status?'erreur GitHub '+e.status:'pas de connexion ou photo illisible')+(e&&e.gm?' — GitHub : « '+e.gm+' »':'')+' [code '+(e&&e.status||'?')+']';
 $('#file').onchange=async e=>{
  const fs=[...e.target.files];e.target.value='';if(!fs.length)return;$('#sv').disabled=true;let ok=0,last=null;
