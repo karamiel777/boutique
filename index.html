@@ -80,7 +80,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .addp{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin:0;border:1.5px dashed var(--mut);border-radius:10px;color:var(--ink);cursor:pointer;overflow:hidden}
 .addp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .cnt{position:absolute;right:10px;bottom:10px;font-size:12px;font-weight:700;background:#111c;color:#fff;padding:3px 9px;border-radius:999px}
-.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:14px}.gal img{flex:none;width:min(78%,300px);aspect-ratio:4/5;object-fit:cover;border-radius:12px;scroll-snap-align:start;background:var(--pinks)}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:14px}.gal figure{flex:none;width:min(78%,300px);margin:0;scroll-snap-align:start}.gal img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;background:var(--pinks)}.gb{display:flex;gap:6px;margin-top:6px}.gb button{flex:1;min-height:38px;font-size:13px;padding:0 6px}
 #gate{position:fixed;inset:0;z-index:8;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}#gate .card{width:min(460px,100%)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}#toast.on{opacity:1}
 [hidden]{display:none!important}
@@ -128,7 +128,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
    <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" name="wm" style="width:24px;min-height:24px;margin:0;flex:none">Filigrane sur les photos téléchargées ou partagées (référence, nom de la boutique, téléphone)</label>
    <div class="foot"><button class="pri">Enregistrer</button></div>
   </form>
-  <div class="card" style="margin-top:18px"><h3 style="font-size:18px;margin-bottom:8px">Cet appareil</h3><p class="note">Le stock est enregistré dans ton dépôt GitHub privé. Déconnecte un téléphone perdu ou prêté : la clé est effacée de cet appareil.</p><div class="foot" style="justify-content:flex-start"><button id="logout">Déconnecter cet appareil</button><button id="diag">Tester la connexion</button></div><pre id="diago" hidden style="white-space:pre-wrap;font-size:13px;background:var(--sand);padding:12px;border-radius:10px;margin:12px 0 0"></pre><p class="note">Version du site : 9</p></div>
+  <div class="card" style="margin-top:18px"><h3 style="font-size:18px;margin-bottom:8px">Cet appareil</h3><p class="note">Le stock est enregistré dans ton dépôt GitHub privé. Déconnecte un téléphone perdu ou prêté : la clé est effacée de cet appareil.</p><div class="foot" style="justify-content:flex-start"><button id="logout">Déconnecter cet appareil</button><button id="diag">Tester la connexion</button></div><pre id="diago" hidden style="white-space:pre-wrap;font-size:13px;background:var(--sand);padding:12px;border-radius:10px;margin:12px 0 0"></pre><p class="note">Version du site : 10</p></div>
  </section>
 </main>
 
@@ -176,7 +176,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
  </div>
 </template>
 <datalist id="livl"></datalist>
-<dialog id="hd"><div class="dl"><h2 id="hdt">Historique</h2><div class="gal" id="hgal"></div><div class="foot" id="hact" style="justify-content:flex-start;margin:0 0 16px"><button type="button" class="pri" id="hsh">Partager les photos</button><button type="button" id="hdl">Télécharger les photos</button></div><div class="kp" id="hkp"></div><table class="stack"><thead><tr><th>Date</th><th>Taille</th><th>Qté</th><th>Total</th><th>Cliente</th></tr></thead><tbody id="ht"></tbody></table><p class="note" id="hnote"></p><div class="foot"><button type="button" id="hdx">Fermer</button></div></div></dialog>
+<dialog id="hd"><div class="dl"><h2 id="hdt">Historique</h2><div class="gal" id="hgal"></div><div class="foot" id="hact" style="justify-content:flex-start;margin:0 0 16px"><button type="button" class="pri" id="hsh">Tout partager</button><button type="button" id="hdl">Tout télécharger</button></div><div class="kp" id="hkp"></div><table class="stack"><thead><tr><th>Date</th><th>Taille</th><th>Qté</th><th>Total</th><th>Cliente</th></tr></thead><tbody id="ht"></tbody></table><p class="note" id="hnote"></p><div class="foot"><button type="button" id="hdx">Fermer</button></div></div></dialog>
 <div id="gate" hidden><form class="card" id="gatef">
  <img src="logo.png" alt="Élégante Boutique" style="width:100%;height:auto;margin-bottom:10px">
  <h2 style="font-size:22px;margin-bottom:6px">Connexion au stock</h2>
@@ -330,8 +330,8 @@ function renderVentes(){
  renderLiv();
  $('#vnote').textContent=ventes.length?'« Annuler » supprime la vente et remet la pièce en stock.':"Aucune vente pour l'instant. Le bouton « Vendu » d'un article l'ajoute ici.";
 }
-function openHist(id){const a=arts.find(x=>x.id===id);if(!a)return;const l=soldOf(id);histId=id;$('#hact').hidden=!picsOf(a).length;histFiles=picsOf(a).length?fullFiles(a):Promise.resolve([]);
- $('#hgal').innerHTML=picsOf(a).map(p=>`<img data-ph="${esc(p)}" data-full="1" alt=""${srcOf(p,false)||srcOf(p,true)?` src="${esc(srcOf(p,false)||srcOf(p,true))}"`:''}>`).join('');$('#hgal').hidden=!picsOf(a).length;fillPhotos($('#hgal'));
+function openHist(id){const a=arts.find(x=>x.id===id);if(!a)return;const l=soldOf(id);histId=id;$('#hact').hidden=picsOf(a).length<2;histFiles=picsOf(a).length?fullFiles(a):Promise.resolve([]);
+ $('#hgal').innerHTML=picsOf(a).map((p,i)=>`<figure><img data-ph="${esc(p)}" data-full="1" alt=""${srcOf(p,false)||srcOf(p,true)?` src="${esc(srcOf(p,false)||srcOf(p,true))}"`:''}><div class="gb"><button type="button" data-sh="${i}">Partager</button><button type="button" data-dl="${i}">Télécharger</button></div></figure>`).join('');$('#hgal').hidden=!picsOf(a).length;fillPhotos($('#hgal'));
  $('#hdt').textContent=a.nom;
  $('#hkp').innerHTML=`<div><b>${l.reduce((s,v)=>s+num(v.qte),0)}</b><span>pièces vendues</span></div><div><b>${esc(fmt(l.reduce((s,v)=>s+num(v.total),0)))}</b><span>encaissé</span></div><div><b>${tot(a)}</b><span>restant en stock</span></div>`;
  $('#ht').innerHTML=l.map(v=>`<tr><td>${esc(new Date(v.date).toLocaleDateString('fr-FR'))}</td><td>${esc(v.taille)}</td><td class="n">${num(v.qte)}</td><td class="n">${esc(fmt(v.total))}</td><td>${esc(v.client)}</td></tr>`).join('');
@@ -354,14 +354,17 @@ async function watermark(blob,a){
  if(tel){const bw=x.measureText(brand).width;x.fillStyle='#fff';x.fillText('   ·   '+tel,pad+bw,y2)}
  return await new Promise(r=>{try{c.toBlob(b=>r(b||blob),'image/jpeg',.9)}catch(e){r(blob)}})}
 const fname=(a,i,n)=>String(a.ref||a.nom||'photo').replace(/[^\w-]+/g,'_')+(n>1?'-'+(i+1):'')+'.jpg';
-async function fullFiles(a){const ps=picsOf(a),out=[];for(let i=0;i<ps.length;i++){try{const u=await photoUrl(ps[i],false);if(!u)continue;let b=await(await fetch(u)).blob();b=await watermark(b,a);out.push(new File([b],fname(a,i,ps.length),{type:'image/jpeg'}))}catch(e){}}return out}
-$('#hdl').onclick=async()=>{const a=arts.find(x=>x.id===histId);if(!a)return;toast('Préparation des photos…');const fs=await histFiles;if(!fs.length)return toast("Les photos n'ont pas pu être chargées.");
- for(const f of fs){const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);await new Promise(r=>setTimeout(r,600))}
- toast(fs.length>1?fs.length+' photos téléchargées (dossier Téléchargements)':'Photo téléchargée (dossier Téléchargements)')};
-$('#hsh').onclick=async()=>{const a=arts.find(x=>x.id===histId);if(!a)return;const fs=await histFiles;if(!fs.length)return toast("Les photos n'ont pas pu être chargées.");
- try{await navigator.clipboard.writeText(caption(a))}catch(e){}
- if(navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs});toast('Texte du post copié : colle-le en légende')}catch(e){if(e.name!=='AbortError')toast('Partage refusé : utilise « Télécharger les photos »')}}
- else toast('Partage non disponible ici : utilise « Télécharger les photos »')};
+async function fullFiles(a){const ps=picsOf(a),out=ps.map(()=>null);for(let i=0;i<ps.length;i++){try{const u=await photoUrl(ps[i],false);if(!u)continue;let b=await(await fetch(u)).blob();b=await watermark(b,a);out[i]=new File([b],fname(a,i,ps.length),{type:'image/jpeg'})}catch(e){}}return out}
+async function dlFiles(fs){for(const f of fs){const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);await new Promise(r=>setTimeout(r,600))}
+ toast(fs.length>1?fs.length+' photos téléchargées (dossier Téléchargements)':'Photo téléchargée (dossier Téléchargements)')}
+async function shareFiles(fs,a){try{await navigator.clipboard.writeText(caption(a))}catch(e){}
+ if(navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs});toast('Texte du post copié : colle-le en légende')}catch(e){if(e.name!=='AbortError')toast('Partage refusé : utilise « Télécharger »')}}
+ else toast('Partage non disponible ici : utilise « Télécharger »')}
+const histA=()=>arts.find(x=>x.id===histId);
+$('#hdl').onclick=async()=>{const a=histA();if(!a)return;toast('Préparation des photos…');const fs=(await histFiles).filter(Boolean);if(!fs.length)return toast("Les photos n'ont pas pu être chargées.");dlFiles(fs)};
+$('#hsh').onclick=async()=>{const a=histA();if(!a)return;const fs=(await histFiles).filter(Boolean);if(!fs.length)return toast("Les photos n'ont pas pu être chargées.");shareFiles(fs,a)};
+$('#hgal').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const a=histA();if(!a)return;const i=+(b.dataset.dl??b.dataset.sh);const f=(await histFiles)[i];
+ if(!f)return toast("Cette photo n'a pas pu être chargée.");if(b.dataset.dl!=null)dlFiles([f]);else shareFiles([f],a)};
 $('#hdx').onclick=()=>$('#hd').close();
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x===b));['stock','ventes','livraisons','reglages'].forEach(v=>$('#v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='reglages')fillCfg()});
