@@ -125,9 +125,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
    <label>Alerte « stock faible » à partir de<input name="seuil" type="number" min="0" step="1"></label></div>
    <label>Contact pour commander (dans les textes de post)<input name="contact"></label>
    <label>Tarif livreur habituel<input name="frais" type="number" min="0" step="any"></label>
+   <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" name="wm" style="width:24px;min-height:24px;margin:0;flex:none">Filigrane sur les photos téléchargées ou partagées (référence, nom de la boutique, téléphone)</label>
    <div class="foot"><button class="pri">Enregistrer</button></div>
   </form>
-  <div class="card" style="margin-top:18px"><h3 style="font-size:18px;margin-bottom:8px">Cet appareil</h3><p class="note">Le stock est enregistré dans ton dépôt GitHub privé. Déconnecte un téléphone perdu ou prêté : la clé est effacée de cet appareil.</p><div class="foot" style="justify-content:flex-start"><button id="logout">Déconnecter cet appareil</button><button id="diag">Tester la connexion</button></div><pre id="diago" hidden style="white-space:pre-wrap;font-size:13px;background:var(--sand);padding:12px;border-radius:10px;margin:12px 0 0"></pre><p class="note">Version du site : 7</p></div>
+  <div class="card" style="margin-top:18px"><h3 style="font-size:18px;margin-bottom:8px">Cet appareil</h3><p class="note">Le stock est enregistré dans ton dépôt GitHub privé. Déconnecte un téléphone perdu ou prêté : la clé est effacée de cet appareil.</p><div class="foot" style="justify-content:flex-start"><button id="logout">Déconnecter cet appareil</button><button id="diag">Tester la connexion</button></div><pre id="diago" hidden style="white-space:pre-wrap;font-size:13px;background:var(--sand);padding:12px;border-radius:10px;margin:12px 0 0"></pre><p class="note">Version du site : 9</p></div>
  </section>
 </main>
 
@@ -175,7 +176,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
  </div>
 </template>
 <datalist id="livl"></datalist>
-<dialog id="hd"><div class="dl"><h2 id="hdt">Historique</h2><div class="gal" id="hgal"></div><div class="kp" id="hkp"></div><table class="stack"><thead><tr><th>Date</th><th>Taille</th><th>Qté</th><th>Total</th><th>Cliente</th></tr></thead><tbody id="ht"></tbody></table><p class="note" id="hnote"></p><div class="foot"><button type="button" id="hdx">Fermer</button></div></div></dialog>
+<dialog id="hd"><div class="dl"><h2 id="hdt">Historique</h2><div class="gal" id="hgal"></div><div class="foot" id="hact" style="justify-content:flex-start;margin:0 0 16px"><button type="button" class="pri" id="hsh">Partager les photos</button><button type="button" id="hdl">Télécharger les photos</button></div><div class="kp" id="hkp"></div><table class="stack"><thead><tr><th>Date</th><th>Taille</th><th>Qté</th><th>Total</th><th>Cliente</th></tr></thead><tbody id="ht"></tbody></table><p class="note" id="hnote"></p><div class="foot"><button type="button" id="hdx">Fermer</button></div></div></dialog>
 <div id="gate" hidden><form class="card" id="gatef">
  <img src="logo.png" alt="Élégante Boutique" style="width:100%;height:auto;margin-bottom:10px">
  <h2 style="font-size:22px;margin-bottom:6px">Connexion au stock</h2>
@@ -329,12 +330,38 @@ function renderVentes(){
  renderLiv();
  $('#vnote').textContent=ventes.length?'« Annuler » supprime la vente et remet la pièce en stock.':"Aucune vente pour l'instant. Le bouton « Vendu » d'un article l'ajoute ici.";
 }
-function openHist(id){const a=arts.find(x=>x.id===id);if(!a)return;const l=soldOf(id);
+function openHist(id){const a=arts.find(x=>x.id===id);if(!a)return;const l=soldOf(id);histId=id;$('#hact').hidden=!picsOf(a).length;histFiles=picsOf(a).length?fullFiles(a):Promise.resolve([]);
  $('#hgal').innerHTML=picsOf(a).map(p=>`<img data-ph="${esc(p)}" data-full="1" alt=""${srcOf(p,false)||srcOf(p,true)?` src="${esc(srcOf(p,false)||srcOf(p,true))}"`:''}>`).join('');$('#hgal').hidden=!picsOf(a).length;fillPhotos($('#hgal'));
  $('#hdt').textContent=a.nom;
  $('#hkp').innerHTML=`<div><b>${l.reduce((s,v)=>s+num(v.qte),0)}</b><span>pièces vendues</span></div><div><b>${esc(fmt(l.reduce((s,v)=>s+num(v.total),0)))}</b><span>encaissé</span></div><div><b>${tot(a)}</b><span>restant en stock</span></div>`;
  $('#ht').innerHTML=l.map(v=>`<tr><td>${esc(new Date(v.date).toLocaleDateString('fr-FR'))}</td><td>${esc(v.taille)}</td><td class="n">${num(v.qte)}</td><td class="n">${esc(fmt(v.total))}</td><td>${esc(v.client)}</td></tr>`).join('');
  $('#hnote').textContent=l.length?'':'Cet article n\'a pas encore été vendu.';$('#hd').showModal()}
+let histId=null,histFiles=Promise.resolve([]);
+async function watermark(blob,a){
+ if(cfg.wm===false)return blob;
+ try{await document.fonts.load('700 60px "League Spartan"')}catch(e){}
+ let im=null;try{im=await createImageBitmap(blob)}catch(e){try{im=await loadImg(blob)}catch(e2){return blob}}
+ const W=im.width||im.naturalWidth,H=im.height||im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);
+ const s=Math.min(W,H)/1000,pad=Math.round(40*s),ref=String(a.ref||a.nom||'').trim(),brand=String(cfg.nom||'Élégante Boutique').toUpperCase(),tel=String(cfg.contact||'').trim();
+ const fit=(t,w,size)=>{x.font=`${w} ${size}px "League Spartan",Montserrat,Arial,sans-serif`;while(size>10&&x.measureText(t).width>W-pad*2){size-=2;x.font=`${w} ${size}px "League Spartan",Montserrat,Arial,sans-serif`}return size};
+ let rs=Math.round(68*s),bs=Math.round(30*s);const bh=rs+bs+pad*2.6;
+ const g=x.createLinearGradient(0,H-bh*1.5,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.62)');x.fillStyle=g;x.fillRect(0,H-bh*1.5,W,bh*1.5);
+ x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=8*s;x.textBaseline='alphabetic';
+ const line2=tel?brand+'   ·   '+tel:brand;bs=fit(line2,'700',bs);
+ const y2=H-pad,y1=y2-bs-Math.round(18*s);
+ if(ref){rs=fit(ref,'800',rs);x.fillStyle='#fff';x.fillText(ref,pad,y1)}
+ x.font=`700 ${bs}px "League Spartan",Montserrat,Arial,sans-serif`;x.fillStyle='#f4b3cc';x.fillText(brand,pad,ref?y2:y2);
+ if(tel){const bw=x.measureText(brand).width;x.fillStyle='#fff';x.fillText('   ·   '+tel,pad+bw,y2)}
+ return await new Promise(r=>{try{c.toBlob(b=>r(b||blob),'image/jpeg',.9)}catch(e){r(blob)}})}
+const fname=(a,i,n)=>String(a.ref||a.nom||'photo').replace(/[^\w-]+/g,'_')+(n>1?'-'+(i+1):'')+'.jpg';
+async function fullFiles(a){const ps=picsOf(a),out=[];for(let i=0;i<ps.length;i++){try{const u=await photoUrl(ps[i],false);if(!u)continue;let b=await(await fetch(u)).blob();b=await watermark(b,a);out.push(new File([b],fname(a,i,ps.length),{type:'image/jpeg'}))}catch(e){}}return out}
+$('#hdl').onclick=async()=>{const a=arts.find(x=>x.id===histId);if(!a)return;toast('Préparation des photos…');const fs=await histFiles;if(!fs.length)return toast("Les photos n'ont pas pu être chargées.");
+ for(const f of fs){const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=f.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);await new Promise(r=>setTimeout(r,600))}
+ toast(fs.length>1?fs.length+' photos téléchargées (dossier Téléchargements)':'Photo téléchargée (dossier Téléchargements)')};
+$('#hsh').onclick=async()=>{const a=arts.find(x=>x.id===histId);if(!a)return;const fs=await histFiles;if(!fs.length)return toast("Les photos n'ont pas pu être chargées.");
+ try{await navigator.clipboard.writeText(caption(a))}catch(e){}
+ if(navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs});toast('Texte du post copié : colle-le en légende')}catch(e){if(e.name!=='AbortError')toast('Partage refusé : utilise « Télécharger les photos »')}}
+ else toast('Partage non disponible ici : utilise « Télécharger les photos »')};
 $('#hdx').onclick=()=>$('#hd').close();
 
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-current',x===b));['stock','ventes','livraisons','reglages'].forEach(v=>$('#v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='reglages')fillCfg()});
@@ -422,8 +449,8 @@ function caption(a){const av=(a.tailles||[]).filter(x=>num(x.q)>0),lab=a.categor
 $('#grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.sell)openSell(d.sell);if(d.edit)openEdit(d.edit);if(d.hist)openHist(d.hist);if(d.copy){const a=arts.find(x=>x.id===d.copy);if(a)copy(caption(a),'Texte du post copié')}};
 $('#copyAll').onclick=()=>copy(['Article\tRéf\tCatégorie\tCouleur\tPrix\tTailles\tStock\tVendus',...arts.map(a=>[a.nom,a.ref,a.categorie,a.couleur,num(a.prix),(a.tailles||[]).map(x=>x.t+':'+num(x.q)).join(' '),tot(a),soldN(a.id)].join('\t'))].join('\n'),'Stock copié : colle-le dans Excel');
 
-function fillCfg(){const f=$('#cfgf');f.nom.value=cfg.nom||'';f.devise.value=cfg.devise||'Ar';f.seuil.value=cfg.seuil??2;f.contact.value=cfg.contact||'';f.frais.value=LIV()}
-$('#cfgf').onsubmit=async e=>{e.preventDefault();const f=e.target;const d={nom:f.nom.value.trim()||'Élégante Boutique',devise:f.devise.value,seuil:Math.max(0,Math.round(num(f.seuil.value))),contact:f.contact.value.trim(),frais:num(f.frais.value)};
+function fillCfg(){const f=$('#cfgf');f.nom.value=cfg.nom||'';f.devise.value=cfg.devise||'Ar';f.seuil.value=cfg.seuil??2;f.contact.value=cfg.contact||'';f.frais.value=LIV();f.wm.checked=cfg.wm!==false}
+$('#cfgf').onsubmit=async e=>{e.preventDefault();const f=e.target;const d={nom:f.nom.value.trim()||'Élégante Boutique',devise:f.devise.value,seuil:Math.max(0,Math.round(num(f.seuil.value))),contact:f.contact.value.trim(),frais:num(f.frais.value),wm:f.wm.checked};
  try{await commit(x=>{x.config=d},'Réglages');toast('Réglages enregistrés')}catch(err){fail(err)}};
 
 // connexion de l'appareil
